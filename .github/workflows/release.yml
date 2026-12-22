@@ -1,0 +1,170 @@
+name: Release
+
+# Two-step release that works with a protected `main` (pull request and required checks
+# `code-test` and `sast`) and needs no extra secrets:
+#
+# 1. Run this workflow manually (Actions -> Release -> Run workflow) and pick the part of the
+#    version to bump. It opens the pull request "Release vX.Y.Z" from the branch
+#    `release/vX.Y.Z` (version bump in pyproject.toml and uv.lock) and starts ci.yml on that branch.
+# 2. Merge the pull request once `code-test` and `sast` are green. After the `secops`
+#    workflow succeeds on the push to `main`, this workflow tags the merge commit as vX.Y.Z and
+#    creates the GitHub release with wheel, sdist, and product SBOM attached.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in
+# Settings -> Actions -> General.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Part of the version to bump
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      prerelease:
+        description: When already on an RC, true advances rcN and false stabilizes its base; bump is ignored either way.
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["secops"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the release branch
+      pull-requests: write # open the pull request
+      actions: write # start ci.yml on the release branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Bump version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          VERSION=$(uv version --short)
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+rc[1-9][0-9]*$ ]]; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              uv version --bump rc --no-sync
+            else
+              uv version --bump stable --no-sync
+            fi
+          elif [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              uv version --bump "$BUMP" --bump rc --no-sync
+            else
+              uv version --bump "$BUMP" --no-sync
+            fi
+          else
+            echo "::error::Unsupported version '$VERSION'; expected a stable X.Y.Z version or an RC version X.Y.ZrcN"
+            exit 1
+          fi
+          echo "version=$(uv version --short)" >> "$GITHUB_OUTPUT"
+
+      - name: Create release branch and pull request
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BRANCH="release/v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "Release v$VERSION"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "Release v$VERSION" \
+            --body "Bumps the version to $VERSION. Merging this pull request tags \`v$VERSION\` and creates the GitHub release."
+          # Pull requests created with the GITHUB_TOKEN start no workflows (except workflow_dispatch),
+          # so the required check is started explicitly.
+          gh workflow run ci.yml --ref "$BRANCH"
+
+  release:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+      actions: read # download the SecOps artifact
+      pull-requests: read # find the merged pull request of the commit
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+      SECOPS_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      # Only the merge of a release pull request (same-repository branch `release/v*`) is a release.
+      # Every other push to main, including the first version 0.4.0, is ignored.
+      - name: Find release pull request
+        id: pr
+        run: |
+          BRANCH=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TARGET_SHA/pulls" \
+            --jq "[.[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\" and (.head.ref | startswith(\"release/v\")))][0].head.ref // empty")
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.pr.outputs.branch != ''
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Download product SBOM
+        if: steps.pr.outputs.branch != ''
+        run: |
+          gh run download "$SECOPS_RUN_ID" \
+            --name secops-results \
+            --dir secops-results
+          test -s secops-results/sbom/product.cdx.json || {
+            echo "::error::Product SBOM is missing from the secops-results artifact"
+            exit 1
+          }
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.pr.outputs.branch != ''
+
+      - name: Check version
+        id: version
+        if: steps.pr.outputs.branch != ''
+        env:
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          VERSION=$(uv version --short)
+          test "$BRANCH" = "release/v$VERSION" || { echo "::error::Branch $BRANCH does not match version $VERSION"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        if: steps.pr.outputs.branch != ''
+        run: uv build
+
+      - name: Create tag and GitHub release
+        if: steps.pr.outputs.branch != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cp secops-results/sbom/product.cdx.json "dist/infra-doc-$VERSION.cdx.json"
+          PRERELEASE_ARGS=()
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+rc[1-9][0-9]*$ ]]; then
+            PRERELEASE_ARGS+=(--prerelease)
+          fi
+          gh release create "v$VERSION" \
+            dist/* \
+            --target "$TARGET_SHA" \
+            --title "v$VERSION" \
+            --generate-notes \
+            "${PRERELEASE_ARGS[@]}"
