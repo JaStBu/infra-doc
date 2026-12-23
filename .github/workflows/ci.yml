@@ -33,7 +33,7 @@ jobs:
       - name: Unit tests
         run: |
           uv run pytest \
-            --cov=pytasting \
+            --cov=infra-doc \
             --cov-report=term-missing \
             --cov-report=xml:cobertura.xml
 

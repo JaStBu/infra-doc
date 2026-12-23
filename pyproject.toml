@@ -1,6 +1,6 @@
 [project]
 name = "infra-doc"
-version = "0.1.0"
+version = "0.0.0"
 description = "Python library for documenting networks and generating architecture diagrams, built with homelabs in mind."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -8,7 +8,7 @@ license = { file = "LICENSE" }
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/JaStBu/pytasting"
+Repository = "https://github.com/JaStBu/infra-doc"
 
 [project.scripts]
 pytasting = "pytasting.cli:main"
@@ -27,7 +27,7 @@ build-backend = "hatchling.build"
 required-version = ">=0.14.0"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/pytasting"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
