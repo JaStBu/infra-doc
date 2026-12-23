@@ -4,7 +4,7 @@
     "ruff": {},
     "ruff-format": {},
     "mypy": {
-      "paths": ["src"],
+      "paths": ["src/pytasting"],
       "setup": "uv sync --locked"
     },
     "semgrep": {}
