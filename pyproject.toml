@@ -8,10 +8,7 @@ license = { file = "LICENSE" }
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/JaStBu/pytasting"
-
-[project.scripts]
-pytasting = "pytasting.cli:main"
+Repository = "https://github.com/JaStBu/infra-doc"
 
 [dependency-groups]
 dev = [
@@ -27,7 +24,7 @@ build-backend = "hatchling.build"
 required-version = ">=0.14.0"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/infra-doc"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
