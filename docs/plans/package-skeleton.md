@@ -18,9 +18,10 @@ Source: https://github.com/JaStBu/infra-doc/issues/5
 4. `[project.urls] Repository` stays `https://github.com/JaStBu/infra-doc` (verified correct, no change).
 5. `src/infra-doc/` no longer exists; `src/infra_doc/__init__.py` exists and `import infra_doc` works.
 6. `infra_doc.__version__` equals `importlib.metadata.version("infra-doc")` when installed, `"unknown"` without metadata.
-7. `tests/test_smoke.py` exists; `uv run pytest` passes with ≥1 test.
-8. `uv sync --locked` still succeeds (CI uses it).
-9. `sast-hub run` passes (ruff, ruff-format, semgrep on `src` and `tests`).
+7. `infra_doc` defines no `__url__` (`grep -rn __url__ src tests` finds nothing).
+8. `tests/test_smoke.py` exists; `uv run pytest` passes with ≥1 test.
+9. `uv sync --locked` still succeeds (CI uses it).
+10. `sast-hub run` passes (ruff, ruff-format, semgrep on `src` and `tests`).
 
 ## Relevant files
 
@@ -42,19 +43,20 @@ Source: https://github.com/JaStBu/infra-doc/issues/5
 ### Phase 2: package
 
 - `git mv src/infra-doc src/infra_doc` to keep history, then edit `src/infra_doc/__init__.py`:
-  - Replace both `"pytasting"` strings in `version(...)` and `metadata(...)` with `"infra-doc"`.
-  - Keep the existing structure (`try/except PackageNotFoundError`, `__version__`, `__url__`); it already fits the issue and needs no redesign.
+  - Replace `version("pytasting")` with `version("infra-doc")`.
+  - Keep the `try/except PackageNotFoundError` around `__version__` (fallback `"unknown"`).
+  - Remove `__url__`, `_project_urls`, the `metadata(...)` call, the `metadata` import and the `__url__` comment.
   - Optionally add a one-line module docstring; nothing else.
 - Run `uv sync` (rebuilds the editable install with the new package path).
-- Check: `uv run python -c "import infra_doc; print(infra_doc.__version__, infra_doc.__url__)"` → `0.0.0 https://github.com/JaStBu/infra-doc`.
+- Check: `uv run python -c "import infra_doc; print(infra_doc.__version__)"` → `0.0.0`; `grep -n __url__ src/infra_doc/__init__.py` → no output.
 
 ### Phase 3: smoke test
 
 - Create `tests/test_smoke.py` (plain pytest functions, no fixtures exist yet):
   - `test_import_and_version`: `infra_doc.__version__ == importlib.metadata.version("infra-doc")`.
-  - `test_repository_url`: `infra_doc.__url__ == "https://github.com/JaStBu/infra-doc"`.
+  - No `__url__` test.
 - Remove `tests/.gitkeep`.
-- Check: `uv run pytest` → 2 passed.
+- Check: `uv run pytest` → 1 passed.
 
 ### Phase 4: checks
 
@@ -64,10 +66,10 @@ Source: https://github.com/JaStBu/infra-doc/issues/5
 
 ## Verification
 
-1. `grep -rn pytasting pyproject.toml src tests` → no output.
+1. `grep -rn pytasting pyproject.toml src tests` → no output; `grep -rn __url__ src tests` → no output.
 2. `test ! -e src/infra-doc && test -f src/infra_doc/__init__.py` → exit 0.
 3. `uv sync --locked` → exit 0.
-4. `uv run pytest` → 2 passed, exit 0.
+4. `uv run pytest` → 1 passed, exit 0.
 5. `uv run pytest --cov=infra_doc --cov-report=term-missing` → `infra_doc/__init__.py` listed.
 6. `sast-hub run` → all checks pass.
 7. `uv build` → wheel contains `infra_doc/__init__.py` and no console script (*manual* inspection: `unzip -l dist/*.whl`).
@@ -75,7 +77,7 @@ Source: https://github.com/JaStBu/infra-doc/issues/5
 ## Assumptions, risks, open points
 
 - Assumption: remove `[project.scripts]` instead of adding a CLI stub; the issue asks for a minimal skeleton and no CLI is specified. A CLI can be added later with its own entry point.
-- Assumption: keep `__url__` from the existing file (renamed metadata lookup); the issue requires only `__version__`, but dropping working code is unnecessary.
+- Decision change (PR review, JaStBu): remove `__url__` and its test; the package exposes only `__version__`. This replaces the earlier assumption to keep `__url__`. `[project.urls]` in `pyproject.toml` stays as package metadata.
 - Project URL checked: already `https://github.com/JaStBu/infra-doc`; no change.
 - Risk: sast-hub needs access to the private `JaStBu/sast-hub` repo; if unavailable locally, rely on the CI `sast` job and say so in the report.
 - Drift (not fixed here, protected path): the comment in `.github/workflows/ci.yml` mentions mypy, but `sast.json` configures only ruff, ruff-format and semgrep. Propose aligning it in the PR description.
