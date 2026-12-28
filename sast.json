@@ -3,6 +3,11 @@
   "checks": {
     "ruff": {},
     "ruff-format": {},
+    "mypy": {
+      "mode": "extend",
+      "paths": ["src"],
+      "setup": "uv sync --frozen"
+    },
     "semgrep": {}
   }
 }
