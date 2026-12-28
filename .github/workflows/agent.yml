@@ -1,0 +1,60 @@
+# Issue and PR pipeline of agent-hub. Copy to .github/workflows/agent.yml.
+#
+# Setup (GitHub App, secrets, labels) and operations:
+# https://github.com/JaStBu/agent-hub/blob/main/docs/pipeline.md
+# Start a run with a label (ai:plan on an issue; ai:replan, ai:implement or ai:lessons on its
+# pull request) or with "Run workflow". The task setup-labels creates the labels.
+name: agent
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      task:
+        type: choice
+        options: [plan, replan, implement, review, lessons, setup-labels]
+        required: true
+      number:
+        description: Issue or pull request number (not for setup-labels)
+        type: string
+      model:
+        description: Model for this run, e.g. openrouter/vendor/model
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  checks: read
+  statuses: read
+
+jobs:
+  agent:
+    # Status labels set by the pipeline trigger this workflow too; only trigger labels may pass.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(fromJSON('["ai:plan", "ai:replan", "ai:implement", "ai:lessons"]'), github.event.label.name)
+    uses: JaStBu/agent-hub/.github/workflows/agent.yml@feature/pipeline
+    with:
+      app-client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+      dispatch-task: ${{ inputs.task }}
+      dispatch-number: ${{ inputs.number }}
+      dispatch-model: ${{ inputs.model }}
+      # sast-hub is private: installed here as in ci.yml, pinned by tools.json.
+      setup: |
+        uv sync --locked
+        digest="$(jq -er '."sast-hub".digest' tools.json)"
+        auth="$(printf 'x-access-token:%s' "$SETUP_TOKEN" | base64 | tr -d '\n')"
+        echo "::add-mask::$auth"
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="http.https://github.com/JaStBu/sast-hub.extraheader"
+        export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+        uv tool install --quiet --python 3.13 "sast-hub @ git+https://github.com/JaStBu/sast-hub@${digest}"
+        uv tool dir --bin >> "$GITHUB_PATH"
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      AGENT_APP_PRIVATE_KEY: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      SETUP_TOKEN: ${{ secrets.SAST_HUB_TOKEN }}
