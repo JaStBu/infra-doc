@@ -37,7 +37,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       contains(fromJSON('["ai:plan", "ai:replan", "ai:implement", "ai:lessons"]'), github.event.label.name)
-    uses: JaStBu/agent-hub/.github/workflows/agent.yml@feature/pipeline
+    uses: JaStBu/agent-hub/.github/workflows/agent.yml@849b9cc144ea81076892192a1fb4e0be89a89586 # agent-hub feature/pipeline
     with:
       app-client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
       dispatch-task: ${{ inputs.task }}
