@@ -29,3 +29,6 @@ packages = ["src/infra_doc"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.coverage.report]
+fail_under = 50
