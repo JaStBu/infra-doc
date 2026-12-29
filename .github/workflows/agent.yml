@@ -37,15 +37,12 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       contains(fromJSON('["ai:plan", "ai:replan", "ai:implement", "ai:lessons"]'), github.event.label.name)
-    uses: JaStBu/agent-hub/.github/workflows/agent.yml@62980802c8643ff02fcf8541b7ecf4aa0655dd09 # agent-hub feature/pipeline
+    uses: JaStBu/agent-hub/.github/workflows/agent.yml@b8839506521208df17a4d5196dc9ab8cd0f2d584 # agent-hub feature/pipeline
     with:
       app-client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
       dispatch-task: ${{ inputs.task }}
       dispatch-number: ${{ inputs.number }}
       dispatch-model: ${{ inputs.model }}
-      # Firewall spike: it applies only to runs without web access.
-      egress: firewall
-      allow-web: false
       # sast-hub is private: installed here as in ci.yml, pinned by tools.json.
       setup: |
         uv sync --locked
