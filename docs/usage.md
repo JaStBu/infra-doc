@@ -55,7 +55,7 @@ Usage errors exit with 2. Config errors include unreadable files, invalid JSON, 
 - **logical:** one `subgraph` per selected network that has nodes. A node with exactly one network is placed inside that subgraph; a node with several networks is placed outside with one edge per network. Nodes without a selected network are omitted. A node's networks are the union of `untagged` and `tagged` over all its interfaces, in inventory order. A network whose nodes all have several networks still renders as a group, using an invisible placeholder node because Mermaid renders empty subgraphs as ordinary nodes.
 - **physical:** every selected non-VM node, every selected cable between two `physical` interfaces whose end nodes are selected, and every selected power connection whose end nodes are selected. VMs and virtual links never appear.
 
-Labels are escaped with Mermaid entity codes (`#`, `"`, `<`, `>`, `&`) so that names render literally.
+Labels are escaped with Mermaid entity codes (`#`, `"`, `<`, `>`, `&`, backtick, `\`, `$`, and the colon in `fa:fa-…`) and line breaks become `<br/>`, so that names render literally.
 
 `diagrams.json` describes several diagrams and loads the data once:
 

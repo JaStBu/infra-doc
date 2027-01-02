@@ -276,3 +276,18 @@ def test_extended_physical_has_every_non_vm_node(extended: Inventory) -> None:
         if not isinstance(node, Vm):
             encoded = "n_" + node.id.replace("_", "__").replace("-", "_h")
             assert f"{encoded}[" in code
+
+
+@pytest.mark.parametrize(
+    ("name", "label"),
+    [
+        ("`Rack`", "#96;Rack#96;"),
+        ("Rack A\nSwitch 1", "Rack A<br/>Switch 1"),
+        ("Rack A\r\n<Switch>\n", "Rack A<br/>#lt;Switch#gt;"),
+        ("a\\nb $$x$$", "a#92;nb #36;#36;x#36;#36;"),
+        ("fa:fa-car 1:2", "fa#58;fa-car 1:2"),
+    ],
+)
+def test_labels_render_literally(name: str, label: str) -> None:
+    inventory = make_inventory({"nodes": [{"id": "a", "kind": "switch", "name": name}]})
+    assert render(inventory, "physical") == f'flowchart LR\n  n_a["{label}"]'

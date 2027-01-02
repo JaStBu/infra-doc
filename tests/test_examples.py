@@ -144,3 +144,16 @@ def test_update_readme_failing_command(tmp_path: Path, capsys: pytest.CaptureFix
     error = capsys.readouterr().err
     assert str(readme) in error
     assert ":3:" in error
+
+
+def test_update_readme_rejects_config_without_id(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    update_readme = load_script()
+    readme = make_update_project(tmp_path)
+    (tmp_path / "diagrams.json").write_text(
+        '{"data": "data", "diagrams": [{"id": "p", "type": "physical"}]}', encoding="utf-8"
+    )
+    text = "<!-- infra-doc-diagram --config diagrams.json -->\n<!-- /infra-doc-diagram -->\n"
+    readme.write_text(text, encoding="utf-8")
+    assert update_readme.main([str(readme)]) == 1
+    assert "--id" in capsys.readouterr().err
+    assert readme.read_text(encoding="utf-8") == text

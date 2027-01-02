@@ -1,5 +1,6 @@
 """Render Mermaid diagrams from a validated inventory."""
 
+import re
 from collections.abc import Callable, Sequence
 from typing import Literal, Self
 
@@ -39,13 +40,20 @@ def _mermaid_id(prefix: str, value: str) -> str:
 
 
 def _escape(value: str) -> str:
-    return (
+    # "#" goes first because every entity code contains it; line breaks go after "<" and ">".
+    # Backticks, backslashes, "$" and "fa:fa-" would trigger Markdown, "\n", KaTeX or icon syntax.
+    escaped = (
         value.replace("#", "#35;")
         .replace('"', "#quot;")
         .replace("<", "#lt;")
         .replace(">", "#gt;")
         .replace("&", "#amp;")
+        .replace("`", "#96;")
+        .replace("\\", "#92;")
+        .replace("$", "#36;")
     )
+    escaped = re.sub(r"(fa[bklrs]?):(?=fa-)", r"\1#58;", escaped)
+    return "<br/>".join(escaped.splitlines())
 
 
 def _label(entity: Node | Network) -> str:

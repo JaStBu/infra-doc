@@ -35,7 +35,11 @@ def _generate(markdown: Path, arguments: str, line_number: int) -> str:
         ) from error
     if code != 0:
         raise UpdateError(f"{markdown}:{line_number}: diagram command '{arguments}' failed with exit code {code}")
-    return stdout.getvalue().rstrip("\n")
+    code_block = stdout.getvalue().rstrip("\n")
+    # --config without --id succeeds, but prints a JSON object of all diagrams.
+    if not code_block.startswith("flowchart "):
+        raise UpdateError(f"{markdown}:{line_number}: diagram command '{arguments}' must select one diagram (--id)")
+    return code_block
 
 
 def _update_file(path: Path, check: bool) -> bool:
