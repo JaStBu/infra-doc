@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../schema/inventory.schema.json
+schema_version: 1
+
+networks:
+  - {id: mgmt, vlan: 99, subnets: [192.168.99.0/24], gateway: 192.168.99.1}
+  - {id: servers, vlan: 10, subnets: [192.168.10.0/24, "fd00:10::/64"], gateway: 192.168.10.1}
+  - {id: iot, vlan: 20, subnets: [192.168.20.0/24], gateway: 192.168.20.1}
+  - {id: clients, vlan: 30, subnets: [192.168.30.0/24], gateway: 192.168.30.1}

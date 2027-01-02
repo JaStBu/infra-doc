@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
+nodes:
+  - id: isp
+    kind: isp
+    provider: Example Telecom
+    down_mbps: 1000
+    up_mbps: 500
+    interfaces:
+      - {name: line}
+  - id: modem
+    kind: router
+    description: ONT
+    power_draw_w: 6
+    interfaces:
+      - {name: pon}
+      - {name: eth0}
+  - id: fw1
+    kind: router
+    interfaces:
+      - {name: ether1}
+      - {name: ether2, tagged: [mgmt, servers, iot, clients]}
+      - {name: ether2.99, type: vlan, parent: ether2, untagged: mgmt, addresses: [192.168.99.1/24]}
+      - {name: ether2.10, type: vlan, parent: ether2, untagged: servers, addresses: [192.168.10.1/24]}
+      - {name: ether2.20, type: vlan, parent: ether2, untagged: iot, addresses: [192.168.20.1/24]}
+      - {name: ether2.30, type: vlan, parent: ether2, untagged: clients, addresses: [192.168.30.1/24]}
+  - id: sw1
+    kind: switch
+    poe_budget_w: 60
+    interfaces:
+      - {name: 1}
+      - {name: 2}
+      - {name: 3, tagged: [mgmt, servers, iot]}
+      - {name: 5, untagged: mgmt, tagged: [iot, clients]}
+      - {name: 7, tagged: [mgmt, servers, iot]}
+      - {name: 8, tagged: [mgmt, servers, iot, clients]}
+      - {name: LAG1, type: lag, members: [1, 2], tagged: [mgmt, servers, iot]}
+      - {name: mgmt0, type: virtual, untagged: mgmt, addresses: [192.168.99.2/24]}
+  - id: sw2
+    kind: switch
+    poe_budget_w: 120
+    interfaces:
+      - {name: 1, tagged: [mgmt, servers, iot]}
+      - {name: 2, untagged: servers}
+      - {name: 3, untagged: iot}
+      - {name: 8, tagged: [mgmt, servers, iot]}
+      - {name: mgmt0, type: virtual, untagged: mgmt, addresses: [192.168.99.3/24]}

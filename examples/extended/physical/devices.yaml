@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
+nodes:
+  - id: injector1
+    kind: poe_injector
+    poe_budget_w: 30
+    interfaces:
+      - {name: in}
+      - {name: out}
+  - id: ap1
+    kind: device
+    description: Access point
+    power_draw_w: 12
+    interfaces:
+      - {name: eth0, untagged: mgmt, tagged: [iot, clients], addresses: [192.168.99.20/24]}
+  - id: cam1
+    kind: device
+    description: Camera
+    power_draw_w: 7.5
+    interfaces:
+      - {name: eth0, untagged: iot, addresses: [192.168.20.40/24]}

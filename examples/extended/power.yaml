@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../../schema/inventory.schema.json
+nodes:
+  - {id: grid, kind: grid}
+  - {id: ups1, kind: ups, capacity_va: 1500, max_output_w: 900}
+
+power:
+  - {source: "grid:wall1", target: ups1}
+  - {source: "ups1:out1", target: modem}
+  - {source: "ups1:out2", target: fw1}
+  - {source: "ups1:out3", target: sw1}
+  - {source: "ups1:out4", target: sw2}
+  # Redundant power supplies.
+  - {source: "ups1:out5", target: "pve1:psu1"}
+  - {source: "grid:wall2", target: "pve1:psu2"}
+  - {source: "ups1:out6", target: pve2}
+  - {source: "grid:wall3", target: metal1}
+  - {source: "ups1:out7", target: injector1}
+  - {source: "injector1:out", target: "ap1:eth0", type: poe}
+  - {source: "sw2:3", target: "cam1:eth0", type: poe}

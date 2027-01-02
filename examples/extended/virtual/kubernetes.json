@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../schema/inventory.schema.json",
+  "clusters": [
+    {
+      "id": "home",
+      "kind": "kubernetes",
+      "members": [
+        {"node": "k8s-cp1", "role": "control_plane"},
+        {"node": "k8s-w1", "role": "worker"},
+        {"node": "metal1", "role": "worker"}
+      ],
+      "pod_cidrs": ["10.42.0.0/16"],
+      "service_cidrs": ["10.43.0.0/16"]
+    }
+  ]
+}
