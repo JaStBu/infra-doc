@@ -319,3 +319,11 @@ class Inventory(_Model):
         if node is None or endpoint.port is None:
             return []
         return [i for i in node.interfaces if endpoint.port in i.members or i.parent == endpoint.port]
+
+
+def json_schema() -> dict[str, Any]:
+    """JSON Schema of one inventory file."""
+    schema = Inventory.model_json_schema()
+    # Editor support; the loader drops the key.
+    schema["properties"] = {"$schema": {"type": "string"}, **schema["properties"]}
+    return schema
