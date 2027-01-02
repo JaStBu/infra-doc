@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../schema/inventory.schema.json
+schema_version: 1
+
+networks:
+  - {id: lan, vlan: 10, subnets: [192.168.10.0/24], gateway: 192.168.10.1}
+
+nodes:
+  - id: isp
+    kind: isp
+    provider: Example Telecom
+    down_mbps: 250
+    up_mbps: 40
+    interfaces:
+      - {name: line}
+  - id: router
+    kind: router
+    interfaces:
+      - {name: wan}
+      - {name: lan1, untagged: lan, addresses: [192.168.10.1/24]}
+  - id: switch
+    kind: switch
+    interfaces:
+      - {name: 1, untagged: lan}
+      - {name: 2, untagged: lan}
+  - id: pve1
+    kind: host
+    hypervisor: proxmox
+    interfaces:
+      - {name: eno1}
+      - {name: vmbr0, type: bridge, members: [eno1], untagged: lan}
+  - id: vm1
+    kind: vm
+    host: pve1
+    interfaces:
+      - {name: eth0, type: virtual, untagged: lan, addresses: [192.168.10.20/24]}
+  - {id: grid, kind: grid}
+  - {id: ups1, kind: ups, capacity_va: 900}
+
+links:
+  - {a: "isp:line", b: "router:wan"}
+  - {a: "router:lan1", b: "switch:1", medium: copper, speed_mbps: 1000}
+  - {a: "switch:2", b: "pve1:eno1", medium: copper, speed_mbps: 1000}
+  - {a: "vm1:eth0", b: "pve1:vmbr0"}
+
+power:
+  - {source: "grid:wall", target: ups1}
+  - {source: "ups1:out1", target: router}
+  - {source: "ups1:out2", target: switch}
+  - {source: "ups1:out3", target: pve1}

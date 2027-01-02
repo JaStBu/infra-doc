@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
+nodes:
+  - id: k8s-cp1
+    kind: vm
+    host: pve1
+    interfaces:
+      - {name: eth0, type: virtual, untagged: servers, addresses: [192.168.10.21/24, "fd00:10::21/64"]}
+  - id: dns1
+    kind: vm
+    host: pve1
+    interfaces:
+      - {name: eth0, type: virtual, untagged: servers, addresses: [192.168.10.53/24]}
+  - id: k8s-w1
+    kind: vm
+    host: pve2
+    interfaces:
+      - {name: eth0, type: virtual, untagged: servers, addresses: [192.168.10.22/24]}
+  - id: automation1
+    kind: vm
+    host: pve2
+    interfaces:
+      - {name: eth0, type: virtual, untagged: iot, addresses: [192.168.20.10/24]}
+
+links:
+  - {a: "k8s-cp1:eth0", b: "pve1:vmbr0"}
+  - {a: "dns1:eth0", b: "pve1:vmbr0"}
+  - {a: "k8s-w1:eth0", b: "pve2:vmbr10"}
+  - {a: "automation1:eth0", b: "pve2:vmbr20"}

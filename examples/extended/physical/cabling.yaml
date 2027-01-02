@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
+links:
+  - {a: "isp:line", b: "modem:pon", medium: fiber}
+  - {a: "modem:eth0", b: "fw1:ether1", medium: copper, speed_mbps: 2500}
+  - {a: "fw1:ether2", b: "sw1:8", medium: dac, speed_mbps: 10000}
+  - {a: "sw1:7", b: "sw2:8", medium: dac, speed_mbps: 10000}
+  - {a: "sw1:1", b: "pve1:eno1", medium: copper, speed_mbps: 2500}
+  - {a: "sw1:2", b: "pve1:eno2", medium: copper, speed_mbps: 2500}
+  - {a: "sw1:3", b: "pve2:eno1", medium: copper, speed_mbps: 1000}
+  - {a: "sw2:1", b: "pve2:eno2", medium: copper, speed_mbps: 1000}
+  - {a: "sw2:2", b: "metal1:eth0", medium: copper, speed_mbps: 1000}
+  - {a: "sw1:5", b: "injector1:in", medium: copper}
+  - {a: "injector1:out", b: "ap1:eth0", medium: copper}
+  - {a: "sw2:3", b: "cam1:eth0", medium: copper}

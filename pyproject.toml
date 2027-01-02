@@ -5,7 +5,13 @@ description = "Python library for documenting networks and generating architectu
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }
-dependencies = []
+dependencies = [
+    "pydantic>=2",
+    "pyyaml>=6",
+]
+
+[project.scripts]
+infra-doc = "infra_doc.cli:main"
 
 [project.urls]
 Repository = "https://github.com/JaStBu/infra-doc"
@@ -14,6 +20,7 @@ Repository = "https://github.com/JaStBu/infra-doc"
 dev = [
     "pytest>=8",
     "pytest-cov>=7",
+    "types-pyyaml>=6.0.12.20261230",
 ]
 
 [build-system]

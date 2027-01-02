@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
+nodes:
+  # VLAN-aware bridge on an LACP LAG.
+  - id: pve1
+    kind: host
+    hypervisor: proxmox
+    power_draw_w: 80
+    interfaces:
+      - {name: eno1, mac: "02:00:00:00:01:01"}
+      - {name: eno2, mac: "02:00:00:00:01:02"}
+      - {name: bond0, type: lag, members: [eno1, eno2]}
+      - {name: vmbr0, type: bridge, members: [bond0], tagged: [mgmt, servers, iot]}
+      - {name: vmbr0.99, type: vlan, parent: vmbr0, untagged: mgmt, addresses: [192.168.99.11/24]}
+  # Active-backup bond across both switches, one bridge per VLAN subinterface.
+  - id: pve2
+    kind: host
+    hypervisor: proxmox
+    power_draw_w: 65
+    interfaces:
+      - {name: eno1}
+      - {name: eno2}
+      - {name: bond0, type: lag, members: [eno1, eno2]}
+      - {name: bond0.99, type: vlan, parent: bond0, untagged: mgmt, addresses: [192.168.99.12/24]}
+      - {name: bond0.10, type: vlan, parent: bond0, untagged: servers}
+      - {name: bond0.20, type: vlan, parent: bond0, untagged: iot}
+      - {name: vmbr10, type: bridge, members: [bond0.10]}
+      - {name: vmbr20, type: bridge, members: [bond0.20]}
+  # Bare-metal Kubernetes worker.
+  - id: metal1
+    kind: host
+    power_draw_w: 25
+    interfaces:
+      - {name: eth0, untagged: servers, addresses: [192.168.10.31/24]}
