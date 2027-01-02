@@ -4,7 +4,7 @@ import json
 import os
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 
 import yaml
 from pydantic import ValidationError
@@ -28,7 +28,7 @@ class InventoryError(Exception):
 class _YamlLoader(yaml.SafeLoader):
     """SafeLoader that rejects duplicate keys and keeps dates as strings."""
 
-    yaml_implicit_resolvers: ClassVar = {
+    yaml_implicit_resolvers = {  # noqa: RUF012 (an instance variable in the type stubs)
         first: [(tag, regexp) for tag, regexp in resolvers if tag != "tag:yaml.org,2002:timestamp"]
         for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
     }
@@ -127,7 +127,7 @@ def _build(documents: Iterable[tuple[str, Any]], issues: list[Issue]) -> Invento
     if issues:
         raise InventoryError(issues)
 
-    inventory = Inventory(**merged)
+    inventory = Inventory.model_validate(merged)
     for issue in validate_inventory(inventory):
         name, index = str(issue.location[0]), int(issue.location[1])
         source, local = origins[name][index]
