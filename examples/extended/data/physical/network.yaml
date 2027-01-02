@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../../schema/inventory.schema.json
+# yaml-language-server: $schema=../../../../schema/inventory.schema.json
 nodes:
   - id: isp
     kind: isp

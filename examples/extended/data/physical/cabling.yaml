@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../../schema/inventory.schema.json
+# yaml-language-server: $schema=../../../../schema/inventory.schema.json
 links:
   - {a: "isp:line", b: "modem:pon", medium: fiber}
   - {a: "modem:eth0", b: "fw1:ether1", medium: copper, speed_mbps: 2500}

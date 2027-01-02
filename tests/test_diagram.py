@@ -9,7 +9,7 @@ from infra_doc.loader import build_inventory, load_inventory
 from infra_doc.model import Inventory, Vm
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
-EXTENDED_DATA = EXAMPLES / "extended"
+EXTENDED_DATA = EXAMPLES / "extended" / "data"
 
 
 def make_inventory(data: dict[str, Any]) -> Inventory:
