@@ -86,6 +86,8 @@ Cables are stored on `physical` ports only; logical adjacency is derived.
 
 `Inventory.upper_interfaces(endpoint)` returns the interfaces of the same node directly above the given one: each `lag` or `bridge` listing it in `members` and each `vlan` with it as `parent`. The result can branch (`bond0.10`, `bond0.20`), so walk it as a tree, e.g. `eno1` → `bond0` → `bond0.10` → `vmbr10`.
 
+- **Node networks (logical diagrams):** the networks of a node are the union of `untagged` and `tagged` over all its interfaces, limited to selected networks, in inventory order.
+
 The following semantics are defined for future views; the library does not implement them yet.
 
 - **Networks of a port:** going from the port up through `lag`/`bridge`, take `untagged`/`tagged` of the first interface that sets either, plus `untagged` of each `vlan` interface found on that way. Do not continue above a `vlan`.

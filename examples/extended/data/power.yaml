@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../schema/inventory.schema.json
+# yaml-language-server: $schema=../../../schema/inventory.schema.json
 nodes:
   - {id: grid, kind: grid}
   - {id: ups1, kind: ups, capacity_va: 1500, max_output_w: 900}

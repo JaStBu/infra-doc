@@ -1,0 +1,17 @@
+{
+  "data": "data",
+  "diagrams": [
+    {"id": "logical", "type": "logical"},
+    {"id": "physical", "type": "physical"},
+    {"id": "power", "type": "physical", "scope": [{"exclude": {"links": "."}}]},
+    {
+      "id": "network",
+      "type": "physical",
+      "scope": [
+        {"include": {"nodes": "."}},
+        {"exclude": {"kind": "^poe"}},
+        {"exclude": {"power": "."}}
+      ]
+    }
+  ]
+}

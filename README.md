@@ -2,7 +2,7 @@
 
 Python library for documenting networks and generating architecture diagrams, built with homelabs in mind.
 
-Nodes, interfaces, VLANs and subnets, cables, power connections and Kubernetes clusters are described in YAML or JSON files. infra-doc loads them into one typed inventory and validates all cross-references. Diagrams are not generated yet.
+Nodes, interfaces, VLANs and subnets, cables, power connections and Kubernetes clusters are described in YAML or JSON files. infra-doc loads them into one typed inventory and validates all cross-references. It generates logical and physical Mermaid flowchart diagrams: logical diagrams group nodes by network, physical diagrams show cables between ports and power connections.
 
 ## Install
 
@@ -26,6 +26,7 @@ links:
 
 ```bash
 uv run infra-doc validate inventory
+uv run infra-doc diagram inventory --type physical
 ```
 
 ```python
@@ -41,4 +42,4 @@ inventory = load_inventory("inventory")
 - [Architecture](docs/architecture.md): modules, data flow and extension points.
 - [Pipeline](docs/pipeline.md): workflows and releases.
 - [Decision records](docs/adr/): why the design is as it is.
-- Examples: [simple](examples/simple/) and [extended](examples/extended/).
+- Examples: [simple](examples/simple/README.md) and [extended](examples/extended/README.md).

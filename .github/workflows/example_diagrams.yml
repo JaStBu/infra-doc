@@ -1,0 +1,48 @@
+name: Example Diagrams
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover-examples:
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.files.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - id: files
+        run: |
+          files="$(
+            find examples -mindepth 2 -maxdepth 2 -type f -name README.md -print |
+              sort |
+              jq -Rsc 'split("\n") | map(select(length > 0))'
+          )"
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
+  check-diagrams:
+    needs: discover-examples
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example_files: ${{ fromJSON(needs.discover-examples.outputs.files) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Validate Diagrams
+        env:
+          EXAMPLE_FILE: ${{ matrix.example_files }}
+        run: uv run python examples/script/update_readme.py --check "$EXAMPLE_FILE"
