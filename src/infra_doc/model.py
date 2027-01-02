@@ -74,7 +74,9 @@ def _validate_mac(value: Any) -> Any:
     return _normalize_mac(value) if isinstance(value, str) else value
 
 
-MacAddress = Annotated[str, BeforeValidator(_validate_mac), WithJsonSchema({"type": "string", "pattern": f"^({_MAC})$"})]
+MacAddress = Annotated[
+    str, BeforeValidator(_validate_mac), WithJsonSchema({"type": "string", "pattern": f"^({_MAC})$"})
+]
 
 
 @dataclass(frozen=True)
