@@ -1,6 +1,6 @@
 # Derive physical and logical Mermaid diagrams
 
-Status: needs-input
+Status: ready
 Source: https://github.com/JaStBu/infra-doc/issues/16
 
 ## Goal and scope
@@ -12,14 +12,15 @@ In scope:
 - Diagram type `physical`: Mermaid `flowchart` with the cables between physical ports (port names as edge labels) and the power connections.
 - Scope rules (`include`/`exclude`, evaluated in order) on nodes, networks, links and power.
 - Library API, the CLI command `infra-doc diagram`, the `diagrams.json` format.
-- Example restructuring, example READMEs, `examples/script/update_readme.py` with `--check`, and a test that fails when example diagrams are stale.
+- Example restructuring, example READMEs, and `examples/script/update_readme.py` with `--check` (usable as a CI step).
 
 Out of scope:
 - Mermaid styling and pretty-print options (classes, icons, themes, direction options, labels with kind or addresses).
 - Diagrams that combine physical and logical information. The design leaves room for them: a new `type` value plus a renderer function, with the same scope.
 - Storing diagram parameters or updating diagrams downstream (downstream-specific).
 - A JSON Schema for `diagrams.json`.
-- Any change to `.github/**` (repo rule). A dedicated workflow is only proposed in the PR description.
+- Any change to `.github/**` (repo rule). The owner adds the CI step that runs the update script with `--check`; the PR description proposes the command.
+- A pytest test that fails when the example READMEs are stale (owner decision: enforcement is the workflow step).
 - Changes to the inventory model or to `schema/inventory.schema.json`.
 
 ## Acceptance criteria
@@ -50,9 +51,9 @@ Out of scope:
    - `infra-doc diagram [--config FILE] [--id ID] [<path>]` reads `diagrams.json` (`{"data": "<path relative to the file>", "diagrams": [DiagramSpec...]}`), loads the data once and prints the JSON dict `{id: code}`, or only the code of `--id`. A `<path>` overrides `data`.
    - Exit codes: 0 ok; 1 invalid inventory, invalid config file (unreadable, bad JSON, duplicate keys, schema errors) or unknown `--id`, with messages on stderr; 2 usage errors (missing `--type`/data, `--type`/`--include`/`--exclude` together with `--config`, malformed `KEY=REGEX`, invalid selector).
 8. Example data lives in `examples/simple/data/` and `examples/extended/data/` (same substructure). `$schema` paths are updated and the data still loads and validates.
-9. `examples/simple/README.md` documents CLI-argument diagrams (logical, physical). `examples/extended/README.md` documents `examples/extended/diagrams.json` with at least `logical`, `physical`, `power` (links excluded) and `network` (power excluded, `poe` kinds excluded). Both show the generated code in ```` ```mermaid ```` blocks between markers.
-10. `uv run python examples/script/update_readme.py [--check] FILE...` regenerates every marked block. With `--check` it writes nothing, lists stale files and exits 1. It exits 0 when all files are current.
-11. A pytest test runs the script's `--check` on both example READMEs and fails if they are stale. CI's `code-test` job therefore enforces up-to-date diagrams.
+9. `examples/simple/README.md` documents CLI-argument diagrams (logical, physical). `examples/extended/README.md` documents `examples/extended/diagrams.json` with at least `logical`, `physical`, `power` (links excluded) and `network` (power excluded, `poe` kinds excluded). Both show the generated code in ```` ```mermaid ```` blocks between hidden `infra-doc-diagram` markers: `<!-- infra-doc-diagram <args> -->` … `<!-- /infra-doc-diagram -->`. The simple README passes all diagram arguments in the marker; the extended README uses `--config diagrams.json --id <id>`.
+10. `uv run python examples/script/update_readme.py [--check] FILE...` regenerates every marked block. With `--check` it writes nothing, lists stale files and exits 1. It exits 0 when all files are current. After generation, `--check` on both example READMEs exits 0.
+11. No pytest test checks whether the committed example READMEs are current; that is left to a workflow step added by the owner. The script's own behaviour is covered by tests on temporary copies.
 12. `uv run pytest` and `sast-hub run` pass.
 
 ## Relevant files
@@ -133,17 +134,18 @@ Must not be touched: `.github/**`, `opencode.json(c)`, `.opencode/**`, `.agents/
 
 - Move the data (see *Relevant files*) and fix the `$schema` paths. Update `EXAMPLES` uses in `tests/test_examples.py` to `…/simple/data` and `…/extended/data`.
 - `examples/script/update_readme.py`, stdlib plus `infra_doc`:
-  - Block syntax: a start line `<!-- infra-doc diagram <args> -->`, an end line `<!-- /infra-doc -->`, and in between generated content: ```` ```mermaid ````, the code, ```` ``` ````.
-  - `<args>` are split with `shlex.split` and passed to `infra_doc.cli.main`. This runs inside `contextlib.chdir(<markdown dir>)` and `contextlib.redirect_stdout`, so relative paths are relative to the README.
+  - Block syntax: a start line `<!-- infra-doc-diagram <args> -->`, an end line `<!-- /infra-doc-diagram -->`, and in between generated content: ```` ```mermaid ````, the code, ```` ``` ````.
+  - The marker name `infra-doc-diagram` is a stable, documented identifier; do not change it later without migrating existing READMEs.
+  - `<args>` are split with `shlex.split`, prefixed with `diagram`, and passed to `infra_doc.cli.main`. This runs inside `contextlib.chdir(<markdown dir>)` and `contextlib.redirect_stdout`, so relative paths are relative to the README.
   - A non-zero exit or an unclosed block fails with a message naming the file and the line.
   - `main(argv) -> int` with `--check`; `if __name__ == "__main__": sys.exit(main())`.
   - One script serves both examples, because the markers carry the arguments.
-- `examples/simple/README.md`: data summary, the commands (`uv run infra-doc diagram data --type logical`, `… --type physical`), two marked blocks.
+- `examples/simple/README.md`: data summary, the commands (`uv run infra-doc diagram data --type logical`, `… --type physical`), two marked blocks (`<!-- infra-doc-diagram data --type logical -->`, `<!-- infra-doc-diagram data --type physical -->`).
 - `examples/extended/diagrams.json`: `data: "data"` and the specs of criterion 9.
 - `examples/extended/README.md`: explains the config and its scope rules, shows `uv run infra-doc diagram --config diagrams.json`, and has one marked block per diagram (`--config diagrams.json --id <id>`).
 - Generate the blocks: `uv run python examples/script/update_readme.py examples/simple/README.md examples/extended/README.md`.
-- `tests/test_examples.py`: load the script via `importlib.util.spec_from_file_location`. Assert `main(["--check", simple, extended]) == 0`. In `tmp_path`, assert that a stale copy gives 1 and stays unchanged with `--check`, and is fixed without `--check`.
-- Checks: `uv run pytest`; `sast-hub run`.
+- `tests/test_examples.py`: load the script via `importlib.util.spec_from_file_location`. Only in `tmp_path` (a small README with a marker pointing at copied or inline data): a stale copy gives 1 and stays unchanged with `--check`, is fixed without `--check`, and then `--check` gives 0; an unclosed block and a failing command give a non-zero exit. Do **not** run `--check` on the committed example READMEs in pytest.
+- Checks: `uv run pytest`; `sast-hub run`; `uv run python examples/script/update_readme.py --check examples/simple/README.md examples/extended/README.md` exits 0.
 
 ### Phase 5: documentation
 
@@ -152,32 +154,33 @@ Must not be touched: `.github/**`, `opencode.json(c)`, `.opencode/**`, `.agents/
 
 ## Verification
 
-1. `uv run pytest`: all tests pass, including the new scope, diagram, CLI and example tests.
+1. `uv run pytest`: all tests pass, including the new scope, diagram, CLI and update-script tests.
 2. `sast-hub run`: no findings.
 3. `uv run infra-doc validate examples/extended/data` and `uv run infra-doc validate examples/simple/data`: valid, exit 0.
 4. `uv run infra-doc diagram examples/simple/data --type physical`: Mermaid code starting with `flowchart LR`, exit 0.
 5. `uv run infra-doc diagram examples/extended/data --type physical --include nodes=. --exclude kind=^poe`: no `n_injector1`, no edge to it.
 6. `uv run infra-doc diagram --config examples/extended/diagrams.json`: a JSON object with the keys `logical`, `physical`, `power`, `network`.
 7. `uv run infra-doc diagram --config examples/extended/diagrams.json --type logical`: exit 2.
-8. `uv run python examples/script/update_readme.py --check examples/simple/README.md examples/extended/README.md`: exit 0.
+8. `uv run python examples/script/update_readme.py --check examples/simple/README.md examples/extended/README.md`: exit 0. `grep -c 'infra-doc-diagram' examples/*/README.md`: every block has a start and an end marker.
 9. *Manual:* paste each generated block into the Mermaid Live Editor, or view the README on GitHub. Every diagram renders without syntax errors.
 10. `git status`: no changes under `.github/` or other protected paths, and no change to `schema/inventory.schema.json`.
 
 ## Assumptions, risks, open points
 
-Open points (headless run). Each has a recommended default used in this plan; confirming all defaults makes the plan `ready`:
-1. **Scope syntax and semantics** (criterion 5): keys, type selection, initial state per element type, unanchored `re.search` instead of rewriting patterns. Default: as specified. Alternative: rules on nodes only, with a separate `layers: [links, power]` option for power-only and network-only diagrams.
-2. **Logical grouping** (criterion 4): a node is in a network if any interface has it in `untagged`/`tagged`. Multi-network nodes (router, trunk switch) sit outside the subgraphs with edges. Nodes without networks (grid, UPS, ISP) are omitted. Alternative: duplicate nodes per subgraph.
-3. **Physical diagram** (criterion 3): one flowchart with cables (undirected, port labels) and power (dotted arrows); VMs and virtual links skipped. `flowchart` was chosen over `architecture-beta`/`block-beta`, which are still beta. Confirm that `power` belongs in the same diagram, controlled by the scope.
-4. **"Keep diagrams up to date" workflow:** `.github/**` must not be changed, so enforcement is a pytest test in the existing `code-test` job. Default: the test only. The PR description proposes an optional dedicated workflow step (`uv run python examples/script/update_readme.py --check examples/*/README.md`) for the owner to add.
-5. **Markers and script:** one generic script. The hidden start marker holds the `infra-doc diagram` arguments. The file is `README.md` (repo convention) rather than `Readme.md`. Alternative: separate scripts per example.
+Open points: none. The owner's decisions (PR #23 review):
+1. **Scope syntax and semantics** (criterion 5): confirmed as specified (ordered include/exclude, per-type initial state, unanchored `re.search`).
+2. **Logical grouping** (criterion 4): confirmed. A node is in a network if any interface has it in `untagged`/`tagged`. Multi-network nodes (router, trunk switch) sit outside the subgraphs with edges. Nodes without networks (grid, UPS, ISP) are omitted.
+3. **Physical diagram** (criterion 3): confirmed. One `flowchart` with cables and power; via scope it can be network only, power only, or network + power.
+4. **"Keep diagrams up to date":** changed from the earlier default. No pytest staleness test; the owner adds a workflow step. The PR description proposes `uv run python examples/script/update_readme.py --check examples/simple/README.md examples/extended/README.md`.
+5. **Markers and script:** confirmed. One generic script. The hidden marker is named `infra-doc-diagram` (start `<!-- infra-doc-diagram <args> -->`, end `<!-- /infra-doc-diagram -->`) and holds the diagram arguments. The simple example uses CLI arguments; the extended example uses `diagrams.json`. File name `README.md` (repo convention).
 
 Assumptions and risks:
+- Without the pytest staleness test, stale example READMEs are caught only once the owner's workflow step exists. Until then, run the `--check` command manually.
 - Mermaid identifier pitfalls (`end`, IDs starting with `o`/`x` after `---`, hyphens) are avoided by the prefixes and the encoding. Still do the manual render check (verification 9).
 - In `diagrams.json`, selectors are JSON objects and may have several keys. On the CLI, each option is one key, because regexes may contain `,`.
 - The update script runs `cli.main` once per block, so the extended data is loaded per block. This is cheap. Load-once is provided by `--config` and `render_diagrams`.
 - `apply_scope` returns an unvalidated subset; dangling references (e.g. a VM whose host was excluded) are allowed in that subset.
-- `examples/script/` is outside the `sast.json` paths (`src`, `tests`). It is checked only through its test. Changing `sast.json` is not allowed.
+- `examples/script/` is outside the `sast.json` paths (`src`, `tests`). It is checked only through its tests on temporary copies. Changing `sast.json` is not allowed.
 - Moving example files changes the paths shown in the docs. There are no links to the individual files outside README and `docs/usage.md`.
 
 ## Documentation impact
@@ -187,10 +190,10 @@ Assumptions and risks:
   - API table: `render_diagram`, `render_diagrams`, `apply_scope`.
   - CLI table: `infra-doc diagram`, with output and exit codes.
   - New section "Diagrams": types, `diagrams.json` format, scope rules with the examples from criterion 5.
-  - Examples section: new `data/` paths, the READMEs, and the update script with `--check`.
+  - Examples section: new `data/` paths, the READMEs, the `infra-doc-diagram` marker syntax, and the update script with `--check` (exit 1 on stale files; intended for a CI step).
 - `docs/architecture.md`:
   - Modules table: `scope.py`, `diagram.py`; `cli.py` now also has `infra-doc diagram`.
   - Dependency direction: `cli → loader → validation → model`, and `cli → diagram → scope → model`.
   - Extension points: **Diagram type** (a renderer function plus a `type` literal in `diagram.py`) and **Scope key** (in `Selector`).
 - `docs/data-model.md`, "Deriving the logical view": add the node-to-network membership rule used by logical diagrams.
-- `docs/adr/0004-diagram-scope-rules.md`: ordered include/exclude rules with per-type initial state and unanchored regexes, Mermaid `flowchart` for both types, and the alternatives from the open points.
+- `docs/adr/0004-diagram-scope-rules.md`: ordered include/exclude rules with per-type initial state and unanchored regexes, Mermaid `flowchart` for both types. Alternatives considered: rules on nodes only with a separate `layers` option; duplicating multi-network nodes per subgraph; `architecture-beta`/`block-beta` (still beta).
