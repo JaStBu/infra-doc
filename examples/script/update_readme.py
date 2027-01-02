@@ -53,6 +53,8 @@ def _update_file(path: Path, check: bool) -> bool:
             continue
         end = index + 1
         while end < len(lines) and lines[end].strip() != _END:
+            if _START.fullmatch(lines[end].strip()):
+                raise UpdateError(f"{path}:{index + 1}: unclosed infra-doc-diagram block")
             end += 1
         if end >= len(lines):
             raise UpdateError(f"{path}:{index + 1}: unclosed infra-doc-diagram block")

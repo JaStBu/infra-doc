@@ -105,6 +105,77 @@ def test_logical_exact() -> None:
     )
 
 
+def test_logical_empty_networks_get_placeholder() -> None:
+    inventory = make_inventory(
+        {
+            "networks": [{"id": "lan"}, {"id": "iot"}],
+            "nodes": [
+                {
+                    "id": "router",
+                    "kind": "router",
+                    "interfaces": [
+                        {"name": "lan", "untagged": "lan"},
+                        {"name": "iot", "untagged": "iot"},
+                    ],
+                }
+            ],
+        }
+    )
+    assert render(inventory, "logical") == "\n".join(
+        [
+            "flowchart LR",
+            '  subgraph net_lan["lan"]',
+            '    p_lan[" "]',
+            "    style p_lan fill:none,stroke:none",
+            "  end",
+            '  subgraph net_iot["iot"]',
+            '    p_iot[" "]',
+            "    style p_iot fill:none,stroke:none",
+            "  end",
+            '  n_router["router"]',
+            "  n_router --- net_lan",
+            "  n_router --- net_iot",
+        ]
+    )
+
+
+def test_label_escaping_uses_mermaid_entities() -> None:
+    inventory = make_inventory(
+        {
+            "networks": [{"id": "net", "name": "Net <#1>"}],
+            "nodes": [
+                {"id": "router", "kind": "router", "name": "Router <Core>"},
+                {"id": "chassis", "kind": "switch", "name": "Chassis #35;"},
+                {"id": "ab", "kind": "device", "name": "A & B"},
+                {
+                    "id": "sw1",
+                    "kind": "switch",
+                    "interfaces": [{"name": "eth<0>", "untagged": "net"}],
+                },
+                {"id": "ap1", "kind": "device", "interfaces": [{"name": "eth0"}]},
+                {"id": "grid", "kind": "grid"},
+            ],
+            "links": [{"a": "sw1:eth<0>", "b": "ap1:eth0"}],
+            "power": [{"source": "grid:wall<#1>", "target": "ap1"}],
+        }
+    )
+    assert render(inventory, "physical") == "\n".join(
+        [
+            "flowchart LR",
+            '  n_router["Router #lt;Core#gt;"]',
+            '  n_chassis["Chassis #35;35;"]',
+            '  n_ab["A #amp; B"]',
+            '  n_sw1["sw1"]',
+            '  n_ap1["ap1"]',
+            '  n_grid["grid"]',
+            '  n_sw1 ---|"eth#lt;0#gt; - eth0"| n_ap1',
+            '  n_grid -.->|"wall#lt;#35;1#gt;"| n_ap1',
+        ]
+    )
+    logical = render(inventory, "logical")
+    assert 'subgraph net_net["Net #lt;#35;1#gt;"]' in logical
+
+
 def test_id_encoding_and_label_escaping() -> None:
     inventory = make_inventory(
         {

@@ -116,6 +116,26 @@ def test_update_readme_unclosed_block(tmp_path: Path, capsys: pytest.CaptureFixt
     assert ":1:" in error
 
 
+def test_update_readme_nested_start_marker(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    update_readme = load_script()
+    readme = tmp_path / "README.md"
+    text = """<!-- infra-doc-diagram data --type physical -->
+prose
+
+<!-- infra-doc-diagram data --type physical -->
+```mermaid
+flowchart LR
+```
+<!-- /infra-doc-diagram -->
+"""
+    readme.write_text(text, encoding="utf-8")
+    assert update_readme.main([str(readme)]) != 0
+    error = capsys.readouterr().err
+    assert str(readme) in error
+    assert ":1:" in error
+    assert readme.read_text(encoding="utf-8") == text
+
+
 def test_update_readme_failing_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     update_readme = load_script()
     readme = tmp_path / "README.md"

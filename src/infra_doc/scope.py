@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from typing import Any, Literal, Self
 
-from pydantic import PrivateAttr, model_validator
+from pydantic import ConfigDict, model_validator
 
 from .model import Inventory, Link, Network, Node, PowerLink, _Model
 
@@ -16,6 +16,8 @@ _FIELDS = (*_TYPE_KEYS, "id", "kind", "name", "tags")
 class Selector(_Model):
     """Regex-based filter for one element type; all given fields must match."""
 
+    model_config = ConfigDict(frozen=True)
+
     nodes: str | None = None
     networks: str | None = None
     links: str | None = None
@@ -24,8 +26,6 @@ class Selector(_Model):
     kind: str | None = None
     name: str | None = None
     tags: str | None = None
-
-    _patterns: dict[str, re.Pattern[str]] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
     def _check_and_compile(self) -> Self:
@@ -41,15 +41,13 @@ class Selector(_Model):
             for field in ("name", "tags"):
                 if getattr(self, field) is not None:
                     raise ValueError(f"'{field}' is not allowed for {target}")
-        patterns: dict[str, re.Pattern[str]] = {}
         for field in _FIELDS:
             value = getattr(self, field)
             if value is not None:
                 try:
-                    patterns[field] = re.compile(value)
-                except re.error as error:
+                    re.compile(value)
+                except (re.error, OverflowError) as error:
                     raise ValueError(f"invalid regex '{value}': {error}") from error
-        self._patterns = patterns
         return self
 
     @property
@@ -62,14 +60,18 @@ class Selector(_Model):
             return "power"
         return "nodes"
 
+    def _pattern(self, field: str) -> re.Pattern[str] | None:
+        value = getattr(self, field)
+        return None if value is None else re.compile(value)
+
     def _matches_any(self, field: str, values: Sequence[str]) -> bool:
-        pattern = self._patterns.get(field)
+        pattern = self._pattern(field)
         if pattern is None:
             return True
         return any(pattern.search(value) for value in values)
 
     def _matches_name_and_tags(self, name: str | None, tags: list[str]) -> bool:
-        name_pattern = self._patterns.get("name")
+        name_pattern = self._pattern("name")
         if name_pattern is not None and (name is None or not name_pattern.search(name)):
             return False
         return self._matches_any("tags", tags)
@@ -95,6 +97,8 @@ class Selector(_Model):
 
 class ScopeRule(_Model):
     """Include or exclude the elements matching a selector."""
+
+    model_config = ConfigDict(frozen=True)
 
     include: Selector | None = None
     exclude: Selector | None = None

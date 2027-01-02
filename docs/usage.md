@@ -44,7 +44,7 @@ else:
 | `infra-doc validate <path>` | issues on stderr | 0 valid, 1 invalid |
 | `infra-doc schema` | JSON Schema on stdout | 0 |
 | `infra-doc diagram <path> --type {logical,physical} [--include KEY=REGEX]... [--exclude KEY=REGEX]...` | Mermaid code on stdout | 0 ok, 1 invalid inventory, 2 usage |
-| `infra-doc diagram [--config FILE] [--id ID] [<path>]` | JSON `{id: code}` on stdout, or code only with `--id` | 0 ok, 1 invalid inventory or config or unknown `--id`, 2 usage |
+| `infra-doc diagram --config FILE [--id ID] [<path>]` | JSON `{id: code}` on stdout, or code only with `--id` | 0 ok, 1 invalid inventory or config or unknown `--id`, 2 usage |
 
 Usage errors exit with 2. Config errors include unreadable files, invalid JSON, duplicate keys and schema errors.
 
@@ -52,8 +52,10 @@ Usage errors exit with 2. Config errors include unreadable files, invalid JSON, 
 
 `DiagramSpec` has an `id`, a `type` (`logical` or `physical`) and an optional `scope` list of `ScopeRule`. Output starts with `flowchart LR` and is deterministic in inventory order.
 
-- **logical:** one `subgraph` per selected network that has nodes. A node with exactly one network is placed inside that subgraph; a node with several networks is placed outside with one edge per network. Nodes without a selected network are omitted. A node's networks are the union of `untagged` and `tagged` over all its interfaces, in inventory order.
+- **logical:** one `subgraph` per selected network that has nodes. A node with exactly one network is placed inside that subgraph; a node with several networks is placed outside with one edge per network. Nodes without a selected network are omitted. A node's networks are the union of `untagged` and `tagged` over all its interfaces, in inventory order. A network whose nodes all have several networks still renders as a group, using an invisible placeholder node because Mermaid renders empty subgraphs as ordinary nodes.
 - **physical:** every selected non-VM node, every selected cable between two `physical` interfaces whose end nodes are selected, and every selected power connection whose end nodes are selected. VMs and virtual links never appear.
+
+Labels are escaped with Mermaid entity codes (`#`, `"`, `<`, `>`, `&`) so that names render literally.
 
 `diagrams.json` describes several diagrams and loads the data once:
 
@@ -80,7 +82,7 @@ A `ScopeRule` has exactly one of `include` or `exclude` with a `Selector`. The s
 
 Regexes use unanchored `re.search`, so `.` matches every non-empty value and `^poe` matches values starting with `poe`. Invalid combinations and invalid regexes are validation errors.
 
-Rules are evaluated per element type in order. A type starts full if no rule targets it or its first rule is `exclude`, and empty if its first rule is `include`. On the CLI each `--include`/`--exclude` option is one selector with one key, and their relative order is kept.
+Rules are evaluated per element type in order. A type starts full if no rule targets it or its first rule is `exclude`, and empty if its first rule is `include`. On the CLI each `--include`/`--exclude` option is one selector with one key, and their relative order is kept. `Selector` and `ScopeRule` are immutable; assigning a field raises a validation error.
 
 - `[{"include": {"nodes": "."}}, {"exclude": {"kind": "^poe"}}]` yields all nodes except `poe_injector`, and links and power between the remaining nodes.
 - `[{"exclude": {"links": "."}}]` is a power-only physical diagram; `[{"exclude": {"power": "."}}]` is a network-only one.
@@ -137,4 +139,4 @@ uv run python examples/script/update_readme.py examples/simple/README.md example
 uv run python examples/script/update_readme.py --check examples/simple/README.md examples/extended/README.md
 ```
 
-With `--check` the script writes nothing, lists stale files and exits 1; exit 0 means all files are current. The check command is intended as a CI step.
+With `--check` the script writes nothing, lists stale files and exits 1; exit 0 means all files are current. The check command is intended as a CI step. A start marker before the previous block's end marker is an error naming the file and line of the unclosed block; the file is left unchanged.

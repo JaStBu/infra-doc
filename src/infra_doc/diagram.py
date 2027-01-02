@@ -39,7 +39,13 @@ def _mermaid_id(prefix: str, value: str) -> str:
 
 
 def _escape(value: str) -> str:
-    return value.replace('"', "#quot;")
+    return (
+        value.replace("#", "#35;")
+        .replace('"', "#quot;")
+        .replace("<", "#lt;")
+        .replace(">", "#gt;")
+        .replace("&", "#amp;")
+    )
 
 
 def _label(entity: Node | Network) -> str:
@@ -101,9 +107,14 @@ def _logical(inventory: Inventory) -> str:
         if not any(network.id in networks for _, networks in memberships):
             continue
         lines.append(f"  subgraph {_mermaid_id('net', network.id)}[{_label(network)}]")
-        for node, networks in memberships:
-            if networks == [network.id]:
+        members = [node for node, networks in memberships if networks == [network.id]]
+        if members:
+            for node in members:
                 lines.append(f"    {_mermaid_id('n', node.id)}[{_label(node)}]")
+        else:
+            placeholder = _mermaid_id("p", network.id)
+            lines.append(f'    {placeholder}[" "]')
+            lines.append(f"    style {placeholder} fill:none,stroke:none")
         lines.append("  end")
     for node, networks in memberships:
         if len(networks) > 1:

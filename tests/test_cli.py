@@ -175,6 +175,22 @@ def test_diagram_config_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str
     )
     invalid_inventory = tmp_path / "invalid.yaml"
     invalid_inventory.write_text("nodes: [{id: vm, kind: vm, host: nope}]", encoding="utf-8")
+    overflow = tmp_path / "overflow.json"
+    overflow.write_text(
+        json.dumps(
+            {
+                "data": str(inventory),
+                "diagrams": [
+                    {
+                        "id": "x",
+                        "type": "physical",
+                        "scope": [{"include": {"nodes": "a{4294967296}"}}],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     cases = [
         (["diagram", "--config", str(tmp_path / "missing.json")], "unreadable"),
@@ -183,10 +199,13 @@ def test_diagram_config_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str
         (["diagram", "--config", str(schema_error)], "diagrams"),
         (["diagram", "--config", str(valid), "--id", "nope"], "unknown diagram id"),
         (["diagram", str(invalid_inventory), "--type", "logical"], "nodes.0.host"),
+        (["diagram", "--config", str(overflow)], f"{overflow}:"),
     ]
     for argv, expected in cases:
         assert main(argv) == 1
-        assert expected in capsys.readouterr().err
+        error = capsys.readouterr().err
+        assert expected in error
+        assert "Traceback" not in error
 
 
 @pytest.fixture
@@ -206,6 +225,7 @@ def cli_files(tmp_path: Path) -> tuple[Path, Path]:
         "exclude_with_config",
         "malformed_rule",
         "invalid_selector",
+        "invalid_regex_overflow",
         "id_without_config",
         "bad_type",
     ],
@@ -220,6 +240,14 @@ def test_diagram_usage_errors(case: str, cli_files: tuple[Path, Path], capsys: p
         "exclude_with_config": ["diagram", "--config", str(config), "--exclude", "nodes=."],
         "malformed_rule": ["diagram", str(inventory), "--type", "logical", "--include", "nodes"],
         "invalid_selector": ["diagram", str(inventory), "--type", "logical", "--include", "kind=[bad"],
+        "invalid_regex_overflow": [
+            "diagram",
+            str(inventory),
+            "--type",
+            "logical",
+            "--include",
+            "nodes=a{4294967296}",
+        ],
         "id_without_config": ["diagram", str(inventory), "--type", "logical", "--id", "x"],
         "bad_type": ["diagram", str(inventory), "--type", "bogus"],
     }[case]

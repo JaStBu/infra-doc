@@ -225,11 +225,37 @@ def test_order_is_preserved() -> None:
         {"power": ".", "tags": "."},
         {"nodes": "["},
         {"name": "("},
+        {"nodes": "a{4294967296}"},
     ],
 )
 def test_invalid_selector(selector: dict[str, str]) -> None:
     with pytest.raises(ValidationError):
         Selector.model_validate(selector)
+
+
+def test_selectors_and_rules_are_immutable() -> None:
+    rule = ScopeRule.model_validate({"include": {"nodes": "."}})
+    assert rule.include is not None
+    with pytest.raises(ValidationError):
+        rule.include.nodes = "^sw1$"  # type: ignore[misc]
+    with pytest.raises(ValidationError):
+        rule.exclude = Selector.model_validate({"nodes": "."})
+
+
+def test_updated_selector_copy_uses_current_values() -> None:
+    inventory = make_inventory(
+        {
+            "nodes": [
+                {"id": "router", "kind": "router"},
+                {"id": "ups1", "kind": "ups"},
+            ]
+        }
+    )
+    selector = Selector.model_validate({"nodes": "."})
+    updated = selector.model_copy(update={"nodes": "^ups1$"})
+    rule = ScopeRule(include=updated)
+    result = apply_scope(inventory, [rule])
+    assert node_ids(result) == ["ups1"]
 
 
 @pytest.mark.parametrize("rule", [{}, {"include": {"nodes": "."}, "exclude": {"nodes": "."}}])

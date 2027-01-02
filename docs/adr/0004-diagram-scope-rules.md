@@ -19,4 +19,4 @@ Both diagram types (`logical` and `physical`) render plain Mermaid `flowchart` c
 
 ## Consequences
 
-Diagram scope is one small, ordered model shared by the library API, `diagrams.json` and the CLI. `apply_scope` returns an unvalidated copy, so dangling references after filtering (such as a VM whose host is excluded) are allowed. New diagram types add a renderer function and a `type` literal without changing scope semantics.
+Diagram scope is one small, ordered model shared by the library API, `diagrams.json` and the CLI. `apply_scope` returns an unvalidated copy, so dangling references after filtering (such as a VM whose host is excluded) are allowed. New diagram types add a renderer function and a `type` literal without changing scope semantics. Empty network groups use an invisible placeholder node because Mermaid renders empty subgraphs as nodes.

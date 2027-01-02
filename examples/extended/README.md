@@ -28,6 +28,8 @@ uv run infra-doc diagram --config diagrams.json --id logical
 ```mermaid
 flowchart LR
   subgraph net_mgmt["mgmt"]
+    p_mgmt[" "]
+    style p_mgmt fill:none,stroke:none
   end
   subgraph net_servers["servers"]
     n_metal1["metal1"]
@@ -40,6 +42,8 @@ flowchart LR
     n_automation1["automation1"]
   end
   subgraph net_clients["clients"]
+    p_clients[" "]
+    style p_clients fill:none,stroke:none
   end
   n_ap1["ap1"]
   n_ap1 --- net_mgmt
